@@ -264,6 +264,50 @@ describe("Terminal Host Session shell args", () => {
 	});
 });
 
+describe("Terminal Host Session resize before subprocess ready", () => {
+	beforeEach(() => {
+		fakeChildProcess = new FakeChildProcess();
+		spawnCalls = [];
+	});
+
+	it("spawns the PTY with dims from a resize that arrived before the subprocess was ready", () => {
+		const session = new Session({
+			sessionId: "session-resize-before-ready",
+			workspaceId: "workspace-1",
+			paneId: "pane-1",
+			tabId: "tab-1",
+			cols: 80,
+			rows: 24,
+			cwd: "/tmp",
+			shell: "/bin/bash",
+			spawnProcess: () => fakeChildProcess as unknown as ChildProcess,
+		});
+
+		session.spawn({
+			cwd: "/tmp",
+			cols: 80,
+			rows: 24,
+			env: { PATH: "/usr/bin" },
+		});
+		session.resize(173, 41);
+		sendReady(fakeChildProcess);
+
+		const decoder = new PtySubprocessFrameDecoder();
+		const frames = fakeChildProcess.stdin.writes.flatMap((chunk) =>
+			decoder.push(chunk),
+		);
+		const spawnFrame = frames.find(
+			(frame) => frame.type === PtySubprocessIpcType.Spawn,
+		);
+		expect(spawnFrame).toBeDefined();
+		const payload = JSON.parse(
+			spawnFrame?.payload.toString("utf8") ?? "{}",
+		) as { cols?: number; rows?: number };
+		expect(payload.cols).toBe(173);
+		expect(payload.rows).toBe(41);
+	});
+});
+
 describe("Terminal Host Session emulator backlog backpressure", () => {
 	beforeEach(() => {
 		fakeChildProcess = new FakeChildProcess();

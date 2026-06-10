@@ -887,6 +887,14 @@ export class Session {
 	resize(cols: number, rows: number): void {
 		if (this.subprocess && this.subprocessReady) {
 			this.sendResizeToSubprocess(cols, rows);
+		} else if (this.pendingSpawn) {
+			// The PTY hasn't spawned yet (waiting on the subprocess Ready
+			// frame). Fold the dims into the pending spawn so the PTY starts
+			// at the current pane size instead of the stale creation size —
+			// dropping this resize leaves ConPTY and the emulator disagreeing
+			// about width until the next manual resize.
+			this.pendingSpawn.cols = cols;
+			this.pendingSpawn.rows = rows;
 		}
 		this.emulator.resize(cols, rows);
 	}
