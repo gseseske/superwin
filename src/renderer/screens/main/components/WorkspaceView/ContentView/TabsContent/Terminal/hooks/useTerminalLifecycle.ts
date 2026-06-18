@@ -3,6 +3,7 @@ import type { SearchAddon } from "@xterm/addon-search";
 import type { IDisposable, ITheme, Terminal as XTerm } from "@xterm/xterm";
 import type { MutableRefObject, RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { markSwitch } from "renderer/lib/switch-timing";
 import { writeCommandInPane } from "renderer/lib/terminal/launch-command";
 import type { DetectedLink } from "renderer/lib/terminal/links";
 import {
@@ -578,6 +579,7 @@ export function useTerminalLifecycle({
 						if (DEBUG_TERMINAL) {
 							console.log(`[Terminal] createOrAttach start: ${paneId}`);
 						}
+						markSwitch(`terminal-attach:start ${paneId}`);
 						createOrAttachRef.current(
 							{
 								paneId,
@@ -595,6 +597,7 @@ export function useTerminalLifecycle({
 								onSuccess: (result) => {
 									if (!isAttachActive()) return;
 									if (activeAttachRequestId !== requestId) return;
+									markSwitch(`terminal-attach:ok ${paneId}`);
 									setConnectionError(null);
 									clearPaneInitialDataRef.current(paneId);
 

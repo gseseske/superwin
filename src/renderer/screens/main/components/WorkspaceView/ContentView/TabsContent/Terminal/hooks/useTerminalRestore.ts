@@ -1,6 +1,7 @@
 import type { FitAddon } from "@xterm/addon-fit";
 import type { Terminal as XTerm } from "@xterm/xterm";
 import { useCallback, useRef } from "react";
+import { markSwitch } from "renderer/lib/switch-timing";
 import { DEBUG_TERMINAL } from "../config";
 import type {
 	CreateOrAttachResult,
@@ -130,6 +131,9 @@ export function useTerminalRestore({
 
 			// Canonical initial content: prefer snapshot (daemon mode) over scrollback
 			const initialAnsi = result.snapshot?.snapshotAnsi ?? result.scrollback;
+			markSwitch(
+				`terminal-restore:start bytes=${initialAnsi?.length ?? 0} new=${result.isNew}`,
+			);
 
 			// Track alternate screen mode from snapshot
 			isAlternateScreenRef.current = !!result.snapshot?.modes.alternateScreen;
@@ -199,6 +203,7 @@ export function useTerminalRestore({
 
 			const finalizeRestore = () => {
 				isStreamReadyRef.current = true;
+				markSwitch("terminal-restore:done");
 				scheduleScrollToBottom();
 				if (DEBUG_TERMINAL) {
 					console.log(

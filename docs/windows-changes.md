@@ -132,6 +132,12 @@ Net result: `bun run typecheck` errors reduced **597 → 159** (-73%).
 | Crash capture | `src/main/lib/crash-diagnostics.ts` (new), `src/main/index.ts` | Two reported "whole window vanished" crashes left no evidence: no Windows Error Reporting entry, no crash dump, and a stale `main.log`. Root cause of the *blind spot*: `lib/sentry.ts` only initializes when `SENTRY_DSN_DESKTOP` is set and `NODE_ENV==='production'` (off on local fork builds, and remote-only when on), while the main-process fatal handlers only `console.error` (discarded in packaged builds). Added `setupCrashDiagnostics()`, called at main startup before `app.whenReady()` so renderer/GPU processes inherit it: starts `crashReporter` with `uploadToServer:false` (native minidumps → `app.getPath("crashDumps")`, the only path that captures crashes with no WER record) and `electron-log`'s file transport. Routed the existing `uncaughtException` / `unhandledRejection` handlers through `log.error` so they persist. |
 | Process-gone logging | `src/main/windows/main.ts` | `child-process-gone` previously only `console.warn`-ed for `GPU` and dropped everything else — a GPU/utility crash (a prime suspect for the vanished window) left nothing on disk. Now `log.error`s every child-process death with `type`/`reason`/`exitCode`/`serviceName`/`name`, while preserving the GPU compositor `forceRepaint`. |
 
+### 2026-06-18 — Repo-switch freeze diagnostics (opt-in timing)
+
+| Area | Path(s) | What changed |
+|------|---------|--------------|
+| Switch timing | `src/renderer/lib/switch-timing.ts` (new), `src/renderer/index.tsx`, `src/renderer/routes/_authenticated/_dashboard/utils/workspace-navigation.ts`, `.../Terminal/hooks/useTerminalLifecycle.ts`, `.../Terminal/hooks/useTerminalRestore.ts` | Switching repos/workspaces freezes the UI for a few seconds (cursor stuck, no repaint = synchronous renderer main-thread block; sync IPC / sync fs / blocking `xterm.write` were ruled out). Added **opt-in** instrumentation to locate the blocker before changing behavior: `beginSwitch()` at the navigation funnel, phase marks at terminal attach start/ok and restore start/done, and a `longtask` PerformanceObserver that reports any main-thread block (duration + ms-into-switch). Off unless `localStorage.SWITCH_TIMING="1"`; output goes to the DevTools console and persists to `userData/logs/main.log` via the electron-log bridge. No behavior change — diagnostics only. |
+
 
 
 

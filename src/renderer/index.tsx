@@ -15,6 +15,7 @@ import {
 import { scheduleBootSplashFallback } from "./lib/boot-splash";
 import { persistentHistory } from "./lib/persistent-hash-history";
 import { posthog } from "./lib/posthog";
+import { installSwitchTiming } from "./lib/switch-timing";
 import { electronQueryClient } from "./providers/ElectronTRPCProvider";
 import { routeTree } from "./routeTree.gen";
 import "./globals.css";
@@ -22,6 +23,9 @@ import "./styles/bundled-fonts.css";
 
 const rootElement = document.querySelector("app");
 initBootErrorHandling(rootElement);
+
+// Opt-in diagnostics for the repo-switch freeze (localStorage.SWITCH_TIMING=1).
+installSwitchTiming();
 
 const router = createRouter({
 	routeTree,

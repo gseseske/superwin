@@ -2,6 +2,7 @@ import type {
 	NavigateOptions,
 	UseNavigateResult,
 } from "@tanstack/react-router";
+import { beginSwitch } from "renderer/lib/switch-timing";
 
 export interface WorkspaceSearchParams {
 	tabId?: string;
@@ -33,6 +34,7 @@ export function navigateToWorkspace(
 	},
 ): Promise<void> {
 	const { search, ...rest } = options ?? {};
+	beginSwitch(workspaceId);
 	localStorage.setItem("lastViewedWorkspaceId", workspaceId);
 	return navigate({
 		to: "/workspace/$workspaceId",
@@ -53,6 +55,7 @@ export function navigateToV2Workspace(
 	},
 ): Promise<void> {
 	const { search, ...rest } = options ?? {};
+	beginSwitch(workspaceId);
 	return navigate({
 		to: "/v2-workspace/$workspaceId",
 		params: { workspaceId },
