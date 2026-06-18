@@ -79,10 +79,20 @@ const forceRepaint = (win: BrowserWindow) => {
 	}, 32);
 };
 
-// GPU process restarts don't repaint existing compositor layers automatically.
+// Persist every child-process death. A GPU/utility crash can take down the
+// window with no Windows Error Reporting entry, so this file log is often the
+// only on-disk trace of why the app vanished.
 app.on("child-process-gone", (_event, details) => {
+	log.error("[main-window] Child process gone", {
+		type: details.type,
+		reason: details.reason,
+		exitCode: details.exitCode,
+		serviceName: details.serviceName,
+		name: details.name,
+	});
+
+	// GPU process restarts don't repaint existing compositor layers automatically.
 	if (details.type === "GPU") {
-		console.warn("[main-window] GPU process gone:", details.reason);
 		const win = getWindow();
 		if (win) forceRepaint(win);
 	}

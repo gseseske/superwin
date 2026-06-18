@@ -10,6 +10,7 @@ import {
 	protocol,
 	session,
 } from "electron";
+import log from "electron-log/main";
 import { makeAppSetup } from "lib/electron-app/factories/app/setup";
 import { applyShellEnvToProcess } from "lib/trpc/routers/workspaces/utils/shell-env";
 import { env as mainEnv } from "main/env.main";
@@ -23,6 +24,7 @@ import { initAppState } from "./lib/app-state";
 import { requestAppleEventsAccess } from "./lib/apple-events-permission";
 import { isUpdateReadyToInstall, setupAutoUpdater } from "./lib/auto-updater";
 import { installBundledCliShim } from "./lib/bundled-cli";
+import { setupCrashDiagnostics } from "./lib/crash-diagnostics";
 import { resolveDevWorkspaceName } from "./lib/dev-workspace-name";
 import { setWorkspaceDockIcon } from "./lib/dock-icon";
 import { loadWebviewBrowserExtension } from "./lib/extensions";
@@ -49,6 +51,10 @@ import { MainWindow } from "./windows/main";
 
 console.log("[main] Local database ready:", !!localDb);
 const IS_DEV = process.env.NODE_ENV === "development";
+
+// Wire up local crash capture before any renderer/GPU process spawns so they
+// inherit the crashReporter handler. See lib/crash-diagnostics.ts.
+setupCrashDiagnostics();
 
 void applyShellEnvToProcess().catch((error) => {
 	console.error("[main] Failed to apply shell environment:", error);
@@ -243,11 +249,14 @@ async function runFullQuitCleanup(): Promise<void> {
 process.on("uncaughtException", (error) => {
 	if (isQuitting) return;
 	console.error("[main] Uncaught exception:", error);
+	// Persist to disk — console output is discarded in packaged builds.
+	log.error("[main] Uncaught exception", error);
 });
 
 process.on("unhandledRejection", (reason) => {
 	if (isQuitting) return;
 	console.error("[main] Unhandled rejection:", reason);
+	log.error("[main] Unhandled rejection", reason);
 });
 
 // Without these handlers, Electron may not quit when electron-vite sends SIGTERM
